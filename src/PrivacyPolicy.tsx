@@ -9,7 +9,7 @@ export default function PrivacyPolicy({ onClose }: { onClose: () => void }) {
     const handler = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", handler);
     return () => { document.removeEventListener("keydown", handler); document.body.style.overflow = ""; };
-  }, []);
+  }, [onClose]);
 
   const section = (title: string, children: React.ReactNode) => (
     <div style={{ marginBottom: "28px" }}>

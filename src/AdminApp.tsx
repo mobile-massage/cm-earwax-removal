@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import type { Session } from "@supabase/supabase-js";
 
@@ -31,7 +31,7 @@ function Stars({ n }: { n: number }) {
   );
 }
 
-function LoginForm({ onLogin: _ }: { onLogin: () => void }) {
+function LoginForm() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -97,16 +97,26 @@ function ReviewsPanel() {
   const [filter, setFilter] = useState<"pending" | "approved" | "declined" | "all">("pending");
   const [busy, setBusy] = useState<string | null>(null);
 
-  const load = async () => {
-    setLoading(true);
+  const fetchReviews = useCallback(async () => {
     let q = supabase.from("reviews").select("*").order("created_at", { ascending: false });
     if (filter !== "all") q = q.eq("status", filter);
     const { data } = await q;
-    setReviews((data as Review[]) ?? []);
-    setLoading(false);
-  };
+    return (data as Review[]) ?? [];
+  }, [filter]);
 
-  useEffect(() => { load(); }, [filter]);
+  const load = () => fetchReviews().then(rows => { setReviews(rows); setLoading(false); });
+
+  useEffect(() => {
+    let ignore = false;
+    fetchReviews().then(rows => {
+      if (ignore) return;
+      setReviews(rows);
+      setLoading(false);
+    });
+    return () => { ignore = true; };
+  }, [fetchReviews]);
+
+  const changeFilter = (f: typeof filter) => { setLoading(true); setFilter(f); };
 
   const setStatus = async (id: string, status: "approved" | "declined") => {
     setBusy(id);
@@ -137,10 +147,10 @@ function ReviewsPanel() {
   return (
     <div>
       <div style={{ display: "flex", gap: "10px", marginBottom: "28px", flexWrap: "wrap" }}>
-        <button style={tabStyle(filter === "pending")} onClick={() => setFilter("pending")}>Pending</button>
-        <button style={tabStyle(filter === "approved")} onClick={() => setFilter("approved")}>Approved</button>
-        <button style={tabStyle(filter === "declined")} onClick={() => setFilter("declined")}>Declined</button>
-        <button style={tabStyle(filter === "all")} onClick={() => setFilter("all")}>All</button>
+        <button style={tabStyle(filter === "pending")} onClick={() => changeFilter("pending")}>Pending</button>
+        <button style={tabStyle(filter === "approved")} onClick={() => changeFilter("approved")}>Approved</button>
+        <button style={tabStyle(filter === "declined")} onClick={() => changeFilter("declined")}>Declined</button>
+        <button style={tabStyle(filter === "all")} onClick={() => changeFilter("all")}>All</button>
       </div>
 
       {loading ? (
@@ -200,16 +210,26 @@ function EnquiriesPanel() {
   const [filter, setFilter] = useState<"unread" | "all">("unread");
   const [busy, setBusy] = useState<string | null>(null);
 
-  const load = async () => {
-    setLoading(true);
+  const fetchEnquiries = useCallback(async () => {
     let q = supabase.from("enquiries").select("*").order("created_at", { ascending: false });
     if (filter === "unread") q = q.eq("read", false);
     const { data } = await q;
-    setEnquiries((data as Enquiry[]) ?? []);
-    setLoading(false);
-  };
+    return (data as Enquiry[]) ?? [];
+  }, [filter]);
 
-  useEffect(() => { load(); }, [filter]);
+  const load = () => fetchEnquiries().then(rows => { setEnquiries(rows); setLoading(false); });
+
+  useEffect(() => {
+    let ignore = false;
+    fetchEnquiries().then(rows => {
+      if (ignore) return;
+      setEnquiries(rows);
+      setLoading(false);
+    });
+    return () => { ignore = true; };
+  }, [fetchEnquiries]);
+
+  const changeFilter = (f: typeof filter) => { setLoading(true); setFilter(f); };
 
   const markRead = async (id: string) => {
     setBusy(id);
@@ -237,8 +257,8 @@ function EnquiriesPanel() {
   return (
     <div>
       <div style={{ display: "flex", gap: "10px", marginBottom: "28px", flexWrap: "wrap" }}>
-        <button style={tabStyle(filter === "unread")} onClick={() => setFilter("unread")}>Unread</button>
-        <button style={tabStyle(filter === "all")} onClick={() => setFilter("all")}>All</button>
+        <button style={tabStyle(filter === "unread")} onClick={() => changeFilter("unread")}>Unread</button>
+        <button style={tabStyle(filter === "all")} onClick={() => changeFilter("all")}>All</button>
       </div>
 
       {loading ? (
@@ -338,6 +358,6 @@ export default function AdminApp() {
   };
 
   if (checking) return null;
-  if (!session) return <LoginForm onLogin={() => supabase.auth.getSession().then(({ data }) => setSession(data.session))} />;
+  if (!session) return <LoginForm />;
   return <AdminDashboard onLogout={logout} />;
 }

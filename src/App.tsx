@@ -118,7 +118,7 @@ const InfoModal = ({ service, onClose }: { service: { name: string; info: Servic
       document.removeEventListener("keydown", handler);
       document.body.style.overflow = "";
     };
-  }, []); // onClose is stable via useCallback in parent
+  }, [onClose]);
 
   return (
     <div
@@ -223,6 +223,7 @@ export default function App() {
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const closeModal = useCallback(() => setActiveInfo(null), []);
+  const closePrivacy = useCallback(() => setShowPrivacy(false), []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -251,7 +252,7 @@ export default function App() {
   return (
     <div style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif", backgroundColor: "#F4F9FA", minHeight: "100vh" }}>
       {activeInfo && <InfoModal service={activeInfo} onClose={closeModal} />}
-      {showPrivacy && <PrivacyPolicy onClose={() => setShowPrivacy(false)} />}
+      {showPrivacy && <PrivacyPolicy onClose={closePrivacy} />}
       <style>{`
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         html { scroll-behavior: smooth; }

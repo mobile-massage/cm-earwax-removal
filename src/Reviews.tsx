@@ -164,6 +164,15 @@ function ReviewCard({ review }: { review: Review }) {
 
 // ── Main export ──────────────────────────────────────────────────────────────
 
+async function fetchApprovedReviews(): Promise<Review[]> {
+  const { data } = await supabase
+    .from("reviews")
+    .select("*")
+    .eq("status", "approved")
+    .order("created_at", { ascending: false });
+  return data ?? [];
+}
+
 export default function Reviews({ onPrivacyClick }: { onPrivacyClick: () => void }) {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
@@ -171,17 +180,17 @@ export default function Reviews({ onPrivacyClick }: { onPrivacyClick: () => void
   const [showAll, setShowAll] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const load = async () => {
-    const { data } = await supabase
-      .from("reviews")
-      .select("*")
-      .eq("status", "approved")
-      .order("created_at", { ascending: false });
-    setReviews(data ?? []);
-    setLoading(false);
-  };
+  const load = () => fetchApprovedReviews().then(rows => { setReviews(rows); setLoading(false); });
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let ignore = false;
+    fetchApprovedReviews().then(rows => {
+      if (ignore) return;
+      setReviews(rows);
+      setLoading(false);
+    });
+    return () => { ignore = true; };
+  }, []);
 
   const avgRating = reviews.length
     ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1)
