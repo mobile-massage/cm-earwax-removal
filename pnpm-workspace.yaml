@@ -4,4 +4,8 @@ allowBuilds:
   lmdb: true
   msgpackr-extract: true
 overrides:
-  minimatch: ^11.0.1
+  # Security floors for build/lint tooling (Dependabot/pnpm audit, 2026-12-26).
+  cross-spawn: ^7.1.1
+  minimatch: ^11.0.10
+  'semver@>=6.0.0 <6.3.2': ^6.3.2
+  'semver@>=7.0.0 <7.8.6': ^7.8.6
