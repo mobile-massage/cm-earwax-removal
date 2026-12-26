@@ -182,7 +182,14 @@ rm -rf .parcel-cache bundle-out dist
 git add -A
 git commit -m "Deploy"
 git push origin dev
-git checkout main && git merge dev && git push origin main && git checkout dev
+
+# main is protected ("Require a pull request before merging"), so deploy
+# via a PR from dev. No approval is required, so it can be merged at once.
+gh pr create --base main --head dev --title "Deploy" --body "Deploy dev to production"
+gh pr merge --merge
+
+# Bring dev level with main (picks up the merge commit)
+git fetch origin && git merge --ff-only origin/main && git push origin dev
 ```
 
 ## Git workflow
@@ -192,7 +199,7 @@ git checkout main && git merge dev && git push origin main && git checkout dev
 | `dev` | All day-to-day work happens here |
 | `main` | Production — GitHub Pages will serve `docs/` from this branch |
 
-Always work on `dev`, then merge to `main` to deploy. Never commit directly to `main`.
+Always work on `dev`, then deploy by opening a pull request from `dev` into `main` and merging it. Never commit or push directly to `main`: branch protection rejects direct pushes ("Changes must be made through a pull request"). Force pushes and deleting `main` are blocked too.
 
 ---
 
